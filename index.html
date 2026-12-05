@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>本季選股下單表</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* VOICE work: a practical order sheet, few inputs, big answers
+   IDEA a broker's order ticket for the quarter: one ticket per stock, numbers to type straight into the app
+   PICTURE a row of tickets, each led by the share count on a yellow slab, with stop / add / half-sell prices below
+   COLOUR white ground, ink #101418, yellow #ffd84a on share counts, Taiwan convention red = up, green = down
+   TYPE Manrope for figures + Noto Sans TC for text
+   LAYOUT laptop: capital and count bar, tickets in as many columns as fit, summary row; phone: one column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--mute:light-dark(#5b6670,#9aa5af);--line:light-dark(#dde2e7,#2a3138);--panel:light-dark(#f5f7f9,#171c22);--yel:#ffd84a;--up:light-dark(#d0262f,#ff6b6b);--dn:light-dark(#11804a,#3ccf86);--upz:light-dark(#fdecec,#3a1c1f);--dnz:light-dark(#e6f4ec,#14302a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","Manrope",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,40px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.num{font-family:"Manrope",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+h1{font:800 clamp(30px,4vw,44px)/1.08 "Manrope","Noto Sans TC",sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+.lede{color:var(--mute);margin:0;max-width:66ch}
+.bar{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end;margin-top:18px}
+.field label,.lab{display:block;font-size:14px;font-weight:500;margin-bottom:4px}
+.in{display:flex;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:0 10px}
+.in:focus-within{outline:2px solid var(--ink);outline-offset:1px}
+.in input{flex:1;border:0;background:none;color:var(--ink);font:600 16px "Manrope",sans-serif;padding:10px 0;min-height:44px;outline:0;width:100%}
+.in span{color:var(--mute);font-size:14px;white-space:nowrap;padding-left:6px}
+.capf{width:min(240px,100%)}
+.capf input{font-size:22px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.btn{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:500 15px "Noto Sans TC",sans-serif;cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+.btn:focus-visible,summary:focus-visible,.seg button:focus-visible{outline:2px solid var(--up);outline-offset:2px}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{min-width:46px;min-height:44px;border:0;border-left:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 16px "Manrope","Noto Sans TC",sans-serif;cursor:pointer;padding:0 12px}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.src{font-size:14px;color:var(--mute);margin-top:10px}
+.src.err{color:var(--up)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:18px;margin-top:18px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--bg)}
+.head{display:flex;gap:10px;align-items:start}
+.code{width:6.2em;flex:none}
+.code input{font-size:20px;font-weight:800}
+.nm{flex:1;padding-top:24px}
+.nm b{display:block;font-size:20px;line-height:1.25}
+.nm small{color:var(--mute);font-size:13px}
+.px{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.px .v{font:800 30px/1 "Manrope",sans-serif}
+.px .c{font:700 15px "Manrope",sans-serif}
+.px .d{color:var(--mute);font-size:13px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.slab{background:var(--yel);color:#101418;border-radius:10px;padding:12px 14px}
+.slab .k{font-size:14px;font-weight:500}
+.slab .v{font:800 clamp(30px,3.4vw,40px)/1.05 "Manrope",sans-serif;margin:2px 0}
+.slab .s{font-size:14px}
+.lines{margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.lines li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:9px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.lines .k{font-size:14px}
+.lines .k small{display:block;color:var(--mute);font-size:13px}
+.lines .v{font:700 19px "Manrope",sans-serif;text-align:right;white-space:nowrap}
+.pill{display:inline-block;border-radius:999px;padding:4px 12px;font-size:14px;font-weight:700}
+.st{display:flex;flex-direction:column;gap:6px}
+.st .pill{align-self:flex-start}
+.atr{font-size:13px;color:var(--mute)}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:22px;border-top:2px solid var(--ink)}
+.sum div{padding:12px 12px 12px 0}
+.sum .k{font-size:14px;color:var(--mute)}
+.sum .v{font:800 24px/1.2 "Manrope",sans-serif;white-space:nowrap}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+details{margin-top:18px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+summary{cursor:pointer;padding:12px 16px;font-weight:700;min-height:44px}
+.rules{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:0 16px 16px}
+.rules .full{grid-column:1/-1}
+.rules small{display:block;color:var(--mute);font-size:13px;margin-top:3px}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.how div{border-top:2px solid var(--ink);padding-top:8px}
+.how h3{margin:0 0 4px;font-size:17px}
+.how p{margin:0;font-size:15px}
+.note{color:var(--mute);font-size:13px;margin-top:18px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media(max-width:980px){.rules{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.how{grid-template-columns:minmax(0,1fr)}.sum{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<section class="band" style="padding-bottom:8px">
+<div class="wrap">
+<h1 id="ttl">本季選股下單表</h1>
+<p class="lede" id="lede">選幾檔就設幾檔。輸入本季資金和代號，自動帶入最新收盤價，算出每檔該買幾股、停損價、加碼價和先賣一半的價格。買進後填入成本，下次打開就會顯示該怎麼做。</p>
+
+<div class="bar">
+<div class="field capf"><label for="cap">本季資金</label><div class="in"><input id="cap" inputmode="numeric" value="100000"><span>元</span></div></div>
+<div class="chips" role="group" aria-label="快速金額"><button type="button" class="btn" data-cap="50000">5 萬</button><button type="button" class="btn" data-cap="100000">10 萬</button><button type="button" class="btn" data-cap="300000">30 萬</button><button type="button" class="btn" data-cap="1000000">100 萬</button></div>
+<div id="cntBox"><span class="lab">選到幾檔</span><div class="seg" role="group" aria-label="股票檔數" id="cnt"></div></div>
+<button type="button" class="btn pri" id="refresh">更新股價</button>
+</div>
+<div class="src" id="src" role="status">讀取股價中…</div>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap">
+<div class="cards" id="cards"></div>
+
+<div class="sum">
+<div><div class="k">試單合計</div><div class="v" id="sm1"></div></div>
+<div><div class="k">加碼預備金</div><div class="v" id="sm2"></div></div>
+<div><div class="k">保留現金</div><div class="v" id="sm3"></div></div>
+<div><div class="k" id="sm4k">全部停損最多虧</div><div class="v" id="sm4" style="color:var(--dn)"></div></div>
+</div>
+<div class="acts"><button type="button" class="btn pri" id="copy">複製下單清單</button><button type="button" class="btn" id="clear">清除買進成本</button></div>
+
+<details id="det">
+<summary>規則設定（停損方式、試單、加碼比例）</summary>
+<div class="rules">
+<div class="full"><span class="lab">停損方式</span><div class="seg" role="group" aria-label="停損方式"><button type="button" id="mP" aria-pressed="true">固定百分比</button><button type="button" id="mA" aria-pressed="false">依 ATR 倍數</button></div><small id="mHint"></small></div>
+<div class="field" id="fS"><label for="rs">停損</label><div class="in"><input id="rs" inputmode="decimal" value="10"><span>%</span></div></div>
+<div class="field" id="fK"><label for="rk">停損 ATR 倍數</label><div class="in"><input id="rk" inputmode="decimal" value="2.5"><span>倍</span></div></div>
+<div class="field" id="fR"><label for="rr">每檔最多虧</label><div class="in"><input id="rr" inputmode="decimal" value="2"><span>% 資金</span></div></div>
+<div class="field"><label for="rT">試單合計</label><div class="in"><input id="rT" inputmode="decimal" value="60"><span>%</span></div><small id="perHint"></small></div>
+<div class="field"><label for="ra">加碼金額</label><div class="in"><input id="ra" inputmode="decimal" value="30"><span>%</span></div></div>
+<div class="field"><label for="rg">加碼條件：漲</label><div class="in"><input id="rg" inputmode="decimal" value="10"><span>%</span></div></div>
+<div class="field"><label for="rp">先賣一半：漲</label><div class="in"><input id="rp" inputmode="decimal" value="30"><span>%</span></div></div>
+</div>
+</details>
+</div>
+</section>
+
+<section class="band" style="background:var(--panel);border-top:1px solid var(--line)">
+<div class="wrap">
+<div class="how">
+<div><h3>1. 季初：每檔試單</h3><p>試單合計的資金平均分給每一檔，照黃色格子的股數下單（少於 1,000 股就用零股交易），同時在券商 App 設好停損價。買進後把實際成交價填進「我的買進成本」。</p></div>
+<div><h3>2. 季中：淘汰和加碼</h3><p>收盤跌破停損就賣出；6 週沒表現就換出。哪一檔最先漲到加碼價，就把加碼預備金全部加到那一檔，只加一檔。</p></div>
+<div><h3>3. 獲利：先賣一半</h3><p>漲到先賣一半的價格就賣出一半，剩下的用移動停損續抱。被停損後若收盤重新站回成本價，可用原試單金額買回一次。</p></div>
+</div>
+<p class="note">檔數越多，每檔分到的試單越少，停損時每檔虧得也越少；檔數越少，每檔部位越大，選錯的代價也越高。依 ATR 設停損時，波動大的股票停損放寬、股數自動減少，每檔最多虧的金額維持不變。</p>
+<p class="note">股價來源：FinMind 公開資料（臺灣證券交易所每日收盤），盤中不即時更新；讀取失敗時可直接修改參考價。價格已依台股升降單位取整（停損往下、加碼與停利往上）。試算未計手續費與證交稅，零股可能有最低手續費。範例代號僅為示範，此頁為一般試算工具，不構成投資建議。紅色代表上漲，綠色代表下跌（台股慣例）。</p>
+</div>
+</section>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const CFG={multi:true,key:'sof-v1',maxN:6,defN:3};
+const $=id=>document.getElementById(id);
+const KEY=CFG.key;
+const DEFCODES=['2330','1514','1232','','','','','',''];
+const DEFR={mode:'pct',rs:'10',rk:'2.5',rr:'2',rT:'60',ra:'30',rg:'10',rp:'30'};
+const RK=['rs','rk','rr','rT','ra','rg','rp'];
+const NAMES={'2330':'台積電','1514':'亞力','1232':'大統益'};
+let st={cap:'100000',rules:{...DEFR},stocks:DEFCODES.slice(0,CFG.defN).map(c=>({code:c,ref:'',cost:''}))};
+let q={};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=s=>{const x=parseFloat(String(s).replace(/,/g,''));return isFinite(x)?x:NaN};
+const money=x=>'NT$'+Math.round(x).toLocaleString('zh-TW');
+const px=x=>{if(!isFinite(x))return '—';return (Math.round(x*100)/100).toLocaleString('zh-TW',{maximumFractionDigits:2})};
+const tick=x=>x<10?.01:x<50?.05:x<100?.1:x<500?.5:x<1000?1:5;
+const tk=(x,up)=>{const t=tick(x),k=x/t;return Math.round((up?Math.ceil(k-1e-9):Math.floor(k+1e-9))*t*100)/100};
+const shs=n=>n>=1000?(Math.floor(n/1000)+' 張'+(n%1000?' '+n%1000+' 股':'')):n+' 股';
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+function loadState(){try{const o=JSON.parse(localStorage.getItem(KEY)||'null');
+if(o&&Array.isArray(o.stocks)&&o.stocks.length){st.cap=o.cap||st.cap;st.rules={...DEFR,...(o.rules||{})};st.stocks=o.stocks.slice(0,CFG.maxN).map(s=>({code:String(s.code||''),ref:String(s.ref||''),cost:String(s.cost||'')}));
+if(!CFG.multi){while(st.stocks.length<CFG.defN)st.stocks.push({code:'',ref:'',cost:''});st.stocks=st.stocks.slice(0,CFG.defN)}}}catch(e){}}
+
+function countHTML(){
+if(!CFG.multi){$('cntBox').hidden=true;return}
+$('cnt').innerHTML=Array.from({length:CFG.maxN},(_,i)=>`<button type="button" data-n="${i+1}" aria-pressed="${st.stocks.length===i+1}">${i+1}</button>`).join('');
+}
+function setCount(n){
+while(st.stocks.length<n){const used=st.stocks.map(s=>s.code);const c=DEFCODES.find(x=>x&&!used.includes(x))||'';st.stocks.push({code:c,ref:'',cost:''})}
+st.stocks=st.stocks.slice(0,n);
+countHTML();cardsHTML();render();
+if(st.stocks.some(s=>s.code&&!q[s.code]))refresh();
+}
+
+function cardsHTML(){
+$('cards').innerHTML=st.stocks.map((s,i)=>`
+<article class="card" aria-label="第 ${i+1} 檔">
+<div class="head">
+<div class="field code"><label for="c${i}">代號</label><div class="in"><input id="c${i}" data-i="${i}" data-f="code" inputmode="numeric" maxlength="6" placeholder="代號" value="${esc(s.code)}"></div></div>
+<div class="nm"><b id="n${i}">—</b><small id="ind${i}"></small></div>
+</div>
+<div class="px"><span class="v num" id="p${i}">—</span><span class="c num" id="ch${i}"></span><span class="d" id="d${i}"></span></div>
+<div class="pair">
+<div class="field"><label for="r${i}">參考價</label><div class="in"><input id="r${i}" data-i="${i}" data-f="ref" inputmode="decimal" value="${esc(s.ref)}"><span>元</span></div></div>
+<div class="field"><label for="k${i}">我的買進成本</label><div class="in"><input id="k${i}" data-i="${i}" data-f="cost" inputmode="decimal" placeholder="買進後填" value="${esc(s.cost)}"><span>元</span></div></div>
+</div>
+<div class="slab"><div class="k" id="sk${i}">試單買進</div><div class="v num" id="sh${i}">—</div><div class="s" id="ss${i}"></div></div>
+<ul class="lines">
+<li><span class="k">停損價<small id="ls${i}"></small></span><span class="v" id="vs${i}" style="color:var(--dn)">—</span></li>
+<li><span class="k">加碼價<small id="la${i}"></small></span><span class="v" id="va${i}" style="color:var(--up)">—</span></li>
+<li><span class="k">先賣一半<small id="lp${i}"></small></span><span class="v" id="vp${i}" style="color:var(--up)">—</span></li>
+</ul>
+<div class="st"><span class="pill" id="pl${i}"></span><span class="atr" id="at${i}"></span></div>
+</article>`).join('');
+}
+
+function rules(){const r=st.rules,N=st.stocks.length;return {mode:r.mode,t:num(r.rT)/100/N,a:num(r.ra)/100,s:num(r.rs)/100,k:num(r.rk),risk:num(r.rr)/100,g:num(r.rg)/100,p:num(r.rp)/100}}
+
+function plan(s,cap,R){
+const d=q[s.code]||{};const cost=num(s.cost),ref=num(s.ref)||d.close,base=cost>0?cost:ref;
+if(!(base>0))return null;
+const budget=cap*R.t;let stop,how,useAtr=R.mode==='atr'&&d.atr>0;
+if(useAtr){stop=tk(base-R.k*d.atr);how=R.k+' 倍 ATR'}else{stop=tk(base*(1-R.s));how='跌 '+(R.s*100).toFixed(0)+'%'}
+if(!(stop>0))stop=tk(base*.5);
+const dist=base-stop;
+let n=Math.floor(budget/base),limited=false;
+if(useAtr){const nr=Math.floor(cap*R.risk/dist);if(nr<n){n=nr;limited=true}}
+const add=tk(base*(1+R.g),1),half=tk(base*(1+R.p),1),addN=Math.floor(cap*R.a/add);
+return {d,cost,base,stop,dist,how,useAtr,limited,n,add,half,addN};
+}
+
+function render(){
+const cap=num(st.cap),R=rules(),N=st.stocks.length;
+const ok=cap>0&&[R.t,R.a,R.g,R.p].every(x=>x>0)&&(R.mode==='atr'?R.k>0&&R.risk>0:R.s>0&&R.s<1);
+$('mP').setAttribute('aria-pressed',R.mode!=='atr');$('mA').setAttribute('aria-pressed',R.mode==='atr');
+$('fS').hidden=R.mode==='atr';$('fK').hidden=$('fR').hidden=R.mode!=='atr';
+$('mHint').textContent=R.mode==='atr'?'停損價 = 價格 − 倍數 × ATR(14)；股數取「試單金額」和「每檔最多虧 ÷ 停損距離」較少的那個。':'每檔停損都跌同樣百分比。波動大的股票容易被洗出場，可改用 ATR 倍數。';
+$('perHint').textContent=isFinite(R.t)?N+' 檔，每檔 '+(R.t*100).toFixed(1)+'%':'';
+let trial=0,maxLoss=0;
+st.stocks.forEach((s,i)=>{
+const d=q[s.code]||{};
+$('n'+i).textContent=d.name||NAMES[s.code]||(s.code?'—':'請輸入代號');
+$('ind'+i).textContent=d.ind||'';
+$('p'+i).textContent=d.close?px(d.close):'—';
+const ch=$('ch'+i);
+if(d.close&&isFinite(d.chg)){const pc=d.chg/(d.close-d.chg)*100;ch.textContent=(d.chg>0?'▲':d.chg<0?'▼':'')+px(Math.abs(d.chg))+'（'+(pc>=0?'+':'')+pc.toFixed(2)+'%）';ch.style.color=d.chg>0?'var(--up)':d.chg<0?'var(--dn)':'var(--mute)'}else ch.textContent='';
+$('d'+i).textContent=d.date?d.date.slice(5).replace('-','/')+' 收盤':'';
+const P=ok?plan(s,cap,R):null,pl=$('pl'+i);
+if(!P){['sh'+i,'vs'+i,'va'+i,'vp'+i].forEach(k=>$(k).textContent='—');['ls'+i,'la'+i,'lp'+i].forEach(k=>$(k).textContent='');$('ss'+i).textContent=ok?'等待股價或手動輸入參考價':'請檢查資金與規則設定';pl.textContent='';pl.style.background='none';$('at'+i).textContent='';return}
+trial+=P.n*P.base;maxLoss+=P.n*P.dist;
+$('sk'+i).textContent=P.cost>0?'試單部位（依成本）':'試單買進';
+$('sh'+i).textContent=P.n.toLocaleString('zh-TW')+' 股';
+$('ss'+i).textContent=P.n===0?'資金不足買 1 股，請提高資金或試單比例':(P.n>=1000?'= '+shs(P.n)+'，':'零股，')+'約 '+money(P.n*P.base)+(P.limited?'（停損較寬，股數已減少）':'');
+$('vs'+i).textContent=px(P.stop);$('ls'+i).textContent=P.how+'（−'+(P.dist/P.base*100).toFixed(1)+'%），收盤跌破就賣，最多虧 '+money(P.n*P.dist);
+$('va'+i).textContent=px(P.add);$('la'+i).textContent='漲 '+(R.g*100).toFixed(0)+'% 且最先達到，加碼 '+P.addN.toLocaleString('zh-TW')+' 股';
+$('vp'+i).textContent=px(P.half);$('lp'+i).textContent='漲 '+(R.p*100).toFixed(0)+'%，賣出 '+Math.floor((P.n+P.addN)/2).toLocaleString('zh-TW')+' 股（含加碼）';
+let t='',bg='var(--panel)',fg='var(--ink)';
+if(!(P.cost>0))t='尚未買進：照黃色格子下單';
+else if(d.close){const r=d.close/P.cost-1,pc=(r>=0?'+':'')+(r*100).toFixed(1)+'%';
+if(d.close<=P.stop){t='已跌破停損 '+pc+'：賣出';bg='var(--dnz)';fg='var(--dn)'}
+else if(d.close>=P.half){t='已達先賣一半 '+pc+'：賣一半，剩下移動停損';bg='var(--upz)';fg='var(--up)'}
+else if(d.close>=P.add){t='已達加碼價 '+pc+'：若是最強的一檔就加碼';bg='var(--upz)';fg='var(--up)'}
+else t='持有觀察 '+pc}
+else t='已填成本，等待最新股價';
+pl.textContent=t;pl.style.background=bg;pl.style.color=fg;
+let a='';
+if(d.atr){const m=P.dist/d.atr;a='ATR(14) 約 '+px(d.atr)+'，停損距離約 '+m.toFixed(1)+' 倍 ATR'+(m<2?'，偏緊，容易被洗出場':'')}
+else if(R.mode==='atr'&&s.code)a='尚無 ATR 資料，暫用固定百分比停損';
+$('at'+i).textContent=a;
+});
+$('sm1').textContent=ok?money(trial):'—';
+$('sm2').textContent=ok?money(cap*R.a):'—';
+$('sm3').textContent=ok?money(Math.max(0,cap-trial-cap*R.a)):'—';
+$('sm4k').textContent=N+' 檔都停損最多虧';
+$('sm4').textContent=ok?'−'+money(maxLoss):'—';
+save();
+}
+
+async function fetchOne(code){
+const end=new Date(),start=new Date();start.setDate(start.getDate()-50);
+const base='https://api.finmindtrade.com/api/v4/data?';
+const [pr,info]=await Promise.all([
+fetch(base+'dataset=TaiwanStockPrice&data_id='+encodeURIComponent(code)+'&start_date='+ymd(start)+'&end_date='+ymd(end)).then(r=>r.json()),
+fetch(base+'dataset=TaiwanStockInfo&data_id='+encodeURIComponent(code)).then(r=>r.json()).catch(()=>({data:[]}))]);
+const rows=(pr&&pr.data)||[];
+if(!rows.length)throw new Error('no data');
+const last=rows[rows.length-1];
+let atr=NaN;
+if(rows.length>15){const tr=[];for(let i=1;i<rows.length;i++){const h=rows[i].max,l=rows[i].min,pc=rows[i-1].close;tr.push(Math.max(h-l,Math.abs(h-pc),Math.abs(l-pc)))}const l14=tr.slice(-14);atr=l14.reduce((a,b)=>a+b,0)/l14.length}
+const inf=(info&&info.data&&info.data[0])||{};
+return {close:+last.close,chg:+last.spread,date:String(last.date),atr,name:inf.stock_name?String(inf.stock_name):'',ind:inf.industry_category?String(inf.industry_category):''};
+}
+
+async function refresh(){
+const src=$('src');src.className='src';src.textContent='讀取股價中…';
+const codes=[...new Set(st.stocks.map(s=>s.code).filter(c=>/^\d{4,6}[A-Z]?$/.test(c)))];
+if(!codes.length){src.textContent='請輸入股票代號';render();return}
+const res=await Promise.allSettled(codes.map(fetchOne));
+let fail=[],date='';
+res.forEach((r,i)=>{if(r.status==='fulfilled'){q[codes[i]]=r.value;date=r.value.date>date?r.value.date:date}else fail.push(codes[i])});
+st.stocks.forEach((s,i)=>{const d=q[s.code];if(d){s.ref=String(d.close);const el=$('r'+i);if(el)el.value=s.ref}});
+const now=new Date();
+src.textContent=(date?'已帶入 '+date+' 收盤價（更新於 '+now.getHours()+':'+String(now.getMinutes()).padStart(2,'0')+'）':'')+(fail.length?(date?'；':'')+'無法取得 '+fail.join('、')+' 的股價，請確認代號或直接輸入參考價':'');
+if(fail.length)src.className='src err';
+try{localStorage.setItem(KEY+'-q',JSON.stringify(q))}catch(e){}
+render();
+}
+
+let tm=null;
+document.addEventListener('input',e=>{
+const el=e.target;
+if(el.id==='cap'){st.cap=el.value;render();return}
+if(el.dataset.f){const s=st.stocks[+el.dataset.i];if(!s)return;s[el.dataset.f]=el.value.trim();
+if(el.dataset.f==='code'){s.ref='';$('r'+el.dataset.i).value='';clearTimeout(tm);if(/^\d{4}/.test(s.code))tm=setTimeout(refresh,700)}
+render();return}
+if(RK.includes(el.id)){st.rules[el.id]=el.value;render()}
+});
+$('cnt').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b)setCount(+b.dataset.n)});
+$('mP').addEventListener('click',()=>{st.rules.mode='pct';render()});
+$('mA').addEventListener('click',()=>{st.rules.mode='atr';render()});
+document.querySelectorAll('[data-cap]').forEach(b=>b.addEventListener('click',()=>{st.cap=b.dataset.cap;$('cap').value=b.dataset.cap;render()}));
+$('refresh').addEventListener('click',refresh);
+$('clear').addEventListener('click',()=>{st.stocks.forEach((s,i)=>{s.cost='';$('k'+i).value=''});render()});
+const toast=t=>{const el=$('toast');el.textContent=t;el.classList.add('on');setTimeout(()=>el.classList.remove('on'),1600)};
+$('copy').addEventListener('click',async()=>{
+const cap=num(st.cap),R=rules();
+const lines=st.stocks.map(s=>{const P=plan(s,cap,R);if(!P)return null;const d=q[s.code]||{};
+return s.code+' '+(d.name||NAMES[s.code]||'')+'：買 '+P.n+' 股（約 '+px(P.base)+'），停損 '+px(P.stop)+'，加碼價 '+px(P.add)+'，先賣一半 '+px(P.half)}).filter(Boolean);
+const t='本季資金 '+money(cap)+'（'+st.stocks.length+' 檔）\n'+lines.join('\n');
+try{await navigator.clipboard.writeText(t);toast('已複製下單清單')}catch(e){toast('無法複製，請手動選取')}});
+
+loadState();
+$('cap').value=st.cap;
+RK.forEach(k=>$(k).value=st.rules[k]);
+countHTML();cardsHTML();
+try{q=JSON.parse(localStorage.getItem(KEY+'-q')||'{}')||{}}catch(e){q={}}
+render();
+refresh();
+}
+</script>
+</body>
+</html>
